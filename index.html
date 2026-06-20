@@ -964,7 +964,23 @@
 <div id="notif">Saved successfully!</div>
 
 <script>
-// ── DATA (persisted in localStorage) ──────────────────────────────────────────
+// ── GLOBAL ERROR HANDLER ──────────────────────────────────────────────────────
+window.addEventListener('error', function(event) {
+  console.error('[JoeDesigns] Uncaught error:', event.message, 'at', event.filename + ':' + event.lineno);
+});
+window.addEventListener('unhandledrejection', function(event) {
+  console.error('[JoeDesigns] Unhandled promise rejection:', event.reason);
+});
+
+function getEl(id) {
+  var el = document.getElementById(id);
+  if (!el) {
+    console.warn('[JoeDesigns] Element not found: #' + id);
+  }
+  return el;
+}
+
+// ── DATA ─────────────────────────────────────────────────────────────────────
 // ── ADD YOUR PORTFOLIO IMAGES HERE ──────────────────────────────────────────
 // To add more items, copy a block and change the values.
 // 'url' can be a web URL or a base64 data URL (embed image directly in code).
@@ -993,59 +1009,96 @@ const siteData = {
 };
 
 // ── CURSOR ───────────────────────────────────────────────────────────────────
-const cursor = document.getElementById('cursor');
-const ring   = document.getElementById('cursor-ring');
-let mx = 0, my = 0, rx = 0, ry = 0;
-document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
-function animateCursor() {
-  cursor.style.left = mx + 'px';
-  cursor.style.top  = my + 'px';
-  rx += (mx - rx) * 0.12;
-  ry += (my - ry) * 0.12;
-  ring.style.left = rx + 'px';
-  ring.style.top  = ry + 'px';
-  requestAnimationFrame(animateCursor);
+try {
+  const cursor = getEl('cursor');
+  const ring   = getEl('cursor-ring');
+  if (cursor && ring) {
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    function animateCursor() {
+      cursor.style.left = mx + 'px';
+      cursor.style.top  = my + 'px';
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top  = ry + 'px';
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+    document.querySelectorAll('a, button, .filter-btn, .portfolio-item, .portfolio-upload').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.width = '18px';
+        cursor.style.height = '18px';
+        ring.style.width = '52px';
+        ring.style.height = '52px';
+        ring.style.opacity = '0.6';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.width = '10px';
+        cursor.style.height = '10px';
+        ring.style.width = '36px';
+        ring.style.height = '36px';
+        ring.style.opacity = '1';
+      });
+    });
+  }
+} catch (err) {
+  console.error('[JoeDesigns] Cursor init failed:', err);
 }
-animateCursor();
-document.querySelectorAll('a, button, .filter-btn, .portfolio-item, .portfolio-upload').forEach(el => {
-  el.addEventListener('mouseenter', () => {
-    cursor.style.width = '18px';
-    cursor.style.height = '18px';
-    ring.style.width = '52px';
-    ring.style.height = '52px';
-    ring.style.opacity = '0.6';
-  });
-  el.addEventListener('mouseleave', () => {
-    cursor.style.width = '10px';
-    cursor.style.height = '10px';
-    ring.style.width = '36px';
-    ring.style.height = '36px';
-    ring.style.opacity = '1';
-  });
-});
 
 // ── NAV SCROLL ───────────────────────────────────────────────────────────────
-window.addEventListener('scroll', () => {
-  document.getElementById('navbar').classList.toggle('scrolled', scrollY > 60);
-});
+try {
+  const navbar = getEl('navbar');
+  if (navbar) {
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', scrollY > 60);
+    });
+  }
+} catch (err) {
+  console.error('[JoeDesigns] Nav scroll init failed:', err);
+}
 
 // ── MARQUEE ──────────────────────────────────────────────────────────────────
-const marqueeItems = ['Graphics Design','Web Development','Videography','Photography','Brand Strategy','Visual Identity','Motion Design','Content Creation'];
-const track = document.getElementById('marquee-track');
-const doubleItems = [...marqueeItems, ...marqueeItems];
-doubleItems.forEach(t => {
-  track.innerHTML += `<div class="marquee-item"><div class="marquee-dot"></div>${t}</div>`;
-});
+try {
+  const marqueeItems = ['Graphics Design','Web Development','Videography','Photography','Brand Strategy','Visual Identity','Motion Design','Content Creation'];
+  const track = getEl('marquee-track');
+  if (track) {
+    const doubleItems = [...marqueeItems, ...marqueeItems];
+    doubleItems.forEach(t => {
+      track.innerHTML += `<div class="marquee-item"><div class="marquee-dot"></div>${t}</div>`;
+    });
+  }
+} catch (err) {
+  console.error('[JoeDesigns] Marquee init failed:', err);
+}
 
 // ── SCROLL REVEAL ─────────────────────────────────────────────────────────────
-const revealEls = document.querySelectorAll('.reveal');
-const io = new IntersectionObserver((entries) => {
-  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
-}, { threshold: 0.12 });
-revealEls.forEach(el => io.observe(el));
+try {
+  const revealEls = document.querySelectorAll('.reveal');
+  if (typeof IntersectionObserver !== 'undefined') {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+    }, { threshold: 0.12 });
+    revealEls.forEach(el => io.observe(el));
+  } else {
+    console.warn('[JoeDesigns] IntersectionObserver not supported — revealing all elements');
+    revealEls.forEach(el => el.classList.add('visible'));
+  }
+} catch (err) {
+  console.error('[JoeDesigns] Scroll reveal init failed:', err);
+}
 
 // ── COUNTER ANIMATION ─────────────────────────────────────────────────────────
 function animateCount(el, target) {
+  if (!el) {
+    console.warn('[JoeDesigns] Counter element not found, skipping animation');
+    return;
+  }
+  if (typeof target !== 'number' || target <= 0) {
+    console.warn('[JoeDesigns] Invalid counter target:', target);
+    el.textContent = '0+';
+    return;
+  }
   let current = 0;
   const step = Math.ceil(target / 60);
   const timer = setInterval(() => {
@@ -1054,79 +1107,172 @@ function animateCount(el, target) {
     if (current >= target) clearInterval(timer);
   }, 25);
 }
-const statsSection = document.querySelector('#about');
-let counted = false;
-const statsIo = new IntersectionObserver((entries) => {
-  if (entries[0].isIntersecting && !counted) {
-    counted = true;
-    animateCount(document.getElementById('stat-projects'), siteData.stats.projects);
-    animateCount(document.getElementById('stat-clients'),  siteData.stats.clients);
-    animateCount(document.getElementById('stat-years'),    siteData.stats.years);
-    animateCount(document.getElementById('stat-brands'),   siteData.stats.brands);
+try {
+  const statsSection = document.querySelector('#about');
+  if (statsSection && typeof IntersectionObserver !== 'undefined') {
+    let counted = false;
+    const statsIo = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting && !counted) {
+        counted = true;
+        animateCount(getEl('stat-projects'), siteData.stats.projects);
+        animateCount(getEl('stat-clients'),  siteData.stats.clients);
+        animateCount(getEl('stat-years'),    siteData.stats.years);
+        animateCount(getEl('stat-brands'),   siteData.stats.brands);
+      }
+    }, { threshold: 0.3 });
+    statsIo.observe(statsSection);
+  } else if (!statsSection) {
+    console.warn('[JoeDesigns] #about section not found, counter animation skipped');
   }
-}, { threshold: 0.3 });
-statsIo.observe(statsSection);
-
-// ── PORTFOLIO ─────────────────────────────────────────────────────────────────
-const grid = document.getElementById('portfolio-grid');
-let activeFilter = 'all';
-
-function renderPortfolio() {
-  grid.innerHTML = '';
-  const visible = activeFilter === 'all' ? siteData.items : siteData.items.filter(i => i.cat === activeFilter);
-
-  if (visible.length === 0) {
-    grid.style.background = 'none';
-    grid.innerHTML = `
-      <div style="grid-column:1/-1; padding: 5rem 2rem; text-align:center; border: 1px dashed var(--text-dim); display:flex; flex-direction:column; align-items:center; gap:1rem;">
-        <div style="font-size:2rem; color:var(--text-dim);">⊕</div>
-        <p style="font-family:var(--font-display); font-size:1.1rem; font-weight:700; color:var(--text-muted);">Your work goes here</p>
-        <p style="font-size:0.85rem; color:var(--text-dim); max-width:320px; line-height:1.7;">Click <strong style="color:var(--accent)">⚙ Manage</strong> in the footer to upload your first project.</p>
-        
-      </div>`;
-    return;
-  }
-
-  grid.style.background = 'var(--border)';
-  visible.forEach(item => {
-    const div = document.createElement('div');
-    div.className = 'portfolio-item';
-    div.dataset.cat = item.cat;
-    div.innerHTML = `
-      <img class="portfolio-thumb" src="${item.url}" alt="${item.title}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&q=80'">
-      <div class="portfolio-overlay">
-        <div class="portfolio-title">${item.title}</div>
-        <div class="portfolio-cat">${item.cat}</div>
-      </div>
-    `;
-    grid.appendChild(div);
-  });
+} catch (err) {
+  console.error('[JoeDesigns] Counter animation init failed:', err);
 }
 
-document.getElementById('filter-bar').addEventListener('click', e => {
-  if (!e.target.matches('.filter-btn')) return;
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-  e.target.classList.add('active');
-  activeFilter = e.target.dataset.filter;
-  grid.style.opacity = '0';
-  setTimeout(() => { renderPortfolio(); grid.style.opacity = '1'; }, 200);
-});
-grid.style.transition = 'opacity 0.2s';
+// ── PORTFOLIO ─────────────────────────────────────────────────────────────────
+try {
+  const grid = getEl('portfolio-grid');
+  let activeFilter = 'all';
 
-renderPortfolio();
+  function handleImageError(img, title) {
+    console.error('[JoeDesigns] Failed to load portfolio image: ' + title + ' (' + img.src + ')');
+    img.alt = 'Image failed to load: ' + title;
+    img.style.objectFit = 'contain';
+    img.style.padding = '2rem';
+    img.style.background = 'var(--bg3)';
+    img.style.filter = 'none';
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90"><rect width="120" height="90" fill="%23161616"/><text x="60" y="40" text-anchor="middle" fill="%236b6b6b" font-family="sans-serif" font-size="10">Image failed</text><text x="60" y="55" text-anchor="middle" fill="%236b6b6b" font-family="sans-serif" font-size="8">to load</text></svg>'
+    );
+    img.onerror = null;
+  }
+
+  function renderPortfolio() {
+    if (!grid) {
+      console.warn('[JoeDesigns] Portfolio grid element not found');
+      return;
+    }
+    grid.innerHTML = '';
+    const visible = activeFilter === 'all' ? siteData.items : siteData.items.filter(i => i.cat === activeFilter);
+
+    if (visible.length === 0) {
+      grid.style.background = 'none';
+      grid.innerHTML = `
+        <div style="grid-column:1/-1; padding: 5rem 2rem; text-align:center; border: 1px dashed var(--text-dim); display:flex; flex-direction:column; align-items:center; gap:1rem;">
+          <div style="font-size:2rem; color:var(--text-dim);">⊕</div>
+          <p style="font-family:var(--font-display); font-size:1.1rem; font-weight:700; color:var(--text-muted);">Your work goes here</p>
+          <p style="font-size:0.85rem; color:var(--text-dim); max-width:320px; line-height:1.7;">Click <strong style="color:var(--accent)">⚙ Manage</strong> in the footer to upload your first project.</p>
+          
+        </div>`;
+      return;
+    }
+
+    grid.style.background = 'var(--border)';
+    visible.forEach(item => {
+      if (!item.url || !item.title) {
+        console.warn('[JoeDesigns] Skipping portfolio item with missing data:', item);
+        return;
+      }
+      const div = document.createElement('div');
+      div.className = 'portfolio-item';
+      div.dataset.cat = item.cat;
+      const img = document.createElement('img');
+      img.className = 'portfolio-thumb';
+      img.src = item.url;
+      img.alt = item.title;
+      img.loading = 'lazy';
+      img.onerror = function() { handleImageError(this, item.title); };
+
+      const overlay = document.createElement('div');
+      overlay.className = 'portfolio-overlay';
+      const titleDiv = document.createElement('div');
+      titleDiv.className = 'portfolio-title';
+      titleDiv.textContent = item.title;
+      const catDiv = document.createElement('div');
+      catDiv.className = 'portfolio-cat';
+      catDiv.textContent = item.cat;
+      overlay.appendChild(titleDiv);
+      overlay.appendChild(catDiv);
+
+      div.appendChild(img);
+      div.appendChild(overlay);
+      grid.appendChild(div);
+    });
+  }
+
+  const filterBar = getEl('filter-bar');
+  if (filterBar && grid) {
+    filterBar.addEventListener('click', e => {
+      if (!e.target.matches('.filter-btn')) return;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+      activeFilter = e.target.dataset.filter;
+      grid.style.opacity = '0';
+      setTimeout(() => { renderPortfolio(); grid.style.opacity = '1'; }, 200);
+    });
+    grid.style.transition = 'opacity 0.2s';
+  }
+
+  renderPortfolio();
+} catch (err) {
+  console.error('[JoeDesigns] Portfolio init failed:', err);
+}
 
 
 
 // ── CONTACT FORM ──────────────────────────────────────────────────────────────
-document.getElementById('contact-form').addEventListener('submit', e => {
-  e.preventDefault();
-  showNotif('Message sent! I\'ll be in touch soon.');
-  e.target.reset();
-});
+try {
+  const contactForm = getEl('contact-form');
+  if (contactForm) {
+    contactForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = getEl('cf-name');
+      const email = getEl('cf-email');
+      const msg = getEl('cf-msg');
+
+      if (!name || !name.value.trim()) {
+        showNotif('Please enter your name.');
+        return;
+      }
+      if (!email || !email.value.trim() || !email.validity.valid) {
+        showNotif('Please enter a valid email address.');
+        return;
+      }
+      if (!msg || !msg.value.trim()) {
+        showNotif('Please enter a message.');
+        return;
+      }
+
+      const mailtoLink = 'mailto:joshuaelishagyubok@gmail.com'
+        + '?subject=' + encodeURIComponent('New inquiry from ' + name.value.trim())
+        + '&body=' + encodeURIComponent(
+            'Name: ' + name.value.trim()
+            + '\nEmail: ' + email.value.trim()
+            + '\nService: ' + (getEl('cf-service') ? getEl('cf-service').value : 'Not specified')
+            + '\n\n' + msg.value.trim()
+          );
+
+      try {
+        window.location.href = mailtoLink;
+        showNotif('Opening your email client...');
+        e.target.reset();
+      } catch (mailErr) {
+        console.error('[JoeDesigns] Failed to open mail client:', mailErr);
+        showNotif('Could not open email client. Please email joshuaelishagyubok@gmail.com directly.');
+      }
+    });
+  }
+} catch (err) {
+  console.error('[JoeDesigns] Contact form init failed:', err);
+}
 
 // ── NOTIFICATION ──────────────────────────────────────────────────────────────
 function showNotif(msg) {
-  const n = document.getElementById('notif');
+  const n = getEl('notif');
+  if (!n) {
+    console.warn('[JoeDesigns] Notification element not found, falling back to alert:', msg);
+    alert(msg);
+    return;
+  }
   n.textContent = msg;
   n.classList.add('show');
   setTimeout(() => n.classList.remove('show'), 3000);
